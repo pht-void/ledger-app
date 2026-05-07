@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>记账本</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f0f2f5;
+  color: #333;
+  min-height: 100vh;
+  padding-bottom: 90px;
+  -webkit-tap-highlight-color: transparent;
+}
+header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  padding: 18px 16px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+header h1 { font-size: 20px; font-weight: 600; }
+
+/* ========== 快递控件区 ========== */
+.express-section {
+  margin: 10px 12px 0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.express-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.express-title span { font-size: 14px; font-weight: 600; color: #555; }
+.express-total { font-size: 15px; font-weight: 700; color: #764ba2; }
+.express-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.exp-card {
+  background: #f8f8fc;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.exp-card .exp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.exp-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #444;
+  cursor: pointer;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exp-name:hover { border-color: #d0d0e0; }
+.exp-name-input {
+  font-size: 12px;
+  font-weight: 600;
+  color: #444;
+  border: 1px solid #667eea;
+  border-radius: 4px;
+  padding: 1px 4px;
+  outline: none;
+  width: 80px;
+  background: #fff;
+}
+.exp-sub { font-size: 13px; font-weight: 700; color: #764ba2; }
+.exp-card .exp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.exp-label { font-size: 11px; color: #999; flex-shrink: 0; }
+.exp-price {
+  width: 52px;
+  border: none;
+  background: #eef0f8;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 13px;
+  outline: none;
+  text-align: right;
+}
+.exp-price:focus { background: #e0e4f4; }
+.exp-qty-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.exp-qty-btn {
+  width: 26px; height: 26px;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.exp-qty-btn:active { transform: scale(0.9); }
+.exp-qty-minus { background: #ffe8e8; color: #e74c3c; }
+.exp-qty-plus { background: #e8ecff; color: #667eea; }
+.exp-qty-val {
+  width: 28px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: #333;
+  -webkit-appearance: none;
+}
+.express-reset {
+  margin-top: 8px;
+  width: 100%;
+  padding: 6px;
+  background: #f0f2f5;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #888;
+  cursor: pointer;
+}
+.express-reset:active { background: #e4e6ea; }
+
+/* ========== 账目合计栏 ========== */
+.total-bar {
+  background: #fff;
+  margin: 10px 12px 0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.total-bar .label { font-size: 13px; color: #888; }
+.total-bar .amount { font-size: 26px; font-weight: 700; color: #764ba2; }
+.total-bar .count { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+/* ========== 账目列表 ========== */
+.list { padding: 0 12px; }
+.list-title {
+  font-size: 14px; font-weight: 600; color: #555;
+  margin: 14px 12px 8px;
+}
+.item {
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+.item .icon {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.item .info { flex: 1; min-width: 0; }
+.item .source { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .time { font-size: 11px; color: #aaa; margin-top: 1px; }
+.item .money { font-size: 16px; font-weight: 600; color: #e74c3c; white-space: nowrap; }
+.item .actions { display: flex; gap: 6px; flex-shrink: 0; }
+.item .actions button {
+  width: 28px; height: 28px; border: none; border-radius: 6px;
+  font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.btn-edit { background: #eef2ff; color: #667eea; }
+.btn-del { background: #fff0f0; color: #e74c3c; }
+
+.empty { text-align: center; padding: 40px 20px; color: #bbb; }
+.empty .emoji { font-size: 40px; margin-bottom: 8px; }
+.empty p { font-size: 13px; }
+
+/* ========== FAB ========== */
+.fab {
+  position: fixed; bottom: 20px; right: 16px;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff; border: none; font-size: 26px;
+  box-shadow: 0 4px 14px rgba(102,126,234,0.4);
+  cursor: pointer; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.15s;
+}
+.fab:active { transform: scale(0.9); }
+
+/* ========== 弹窗 ========== */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  z-index: 200; display: none; align-items: flex-end; justify-content: center;
+}
+.modal-mask.show { display: flex; }
+.modal {
+  background: #fff; width: 100%; max-width: 500px;
+  border-radius: 20px 20px 0 0; padding: 22px 20px 30px;
+  animation: slideUp 0.2s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal h2 { font-size: 17px; margin-bottom: 18px; text-align: center; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+.field input {
+  width: 100%; padding: 11px 12px; border: 1.5px solid #e0e0e0;
+  border-radius: 10px; font-size: 16px; outline: none;
+  transition: border-color 0.2s;
+}
+.field input:focus { border-color: #667eea; }
+.field input::placeholder { color: #ccc; }
+.modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+.modal-btns button {
+  flex: 1; padding: 12px; border: none; border-radius: 10px;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.btn-cancel { background: #f0f2f5; color: #666; }
+.btn-save { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>记账本</h1>
+</header>
+
+<!-- 合计栏（最顶部） -->
+<div class="total-bar">
+  <div>
+    <div class="label">合计金额</div>
+    <div class="count" id="countText">快递 0 件 · 其他 0 笔</div>
+  </div>
+  <div class="amount" id="totalAmount">¥0.00</div>
+</div>
+
+<!-- 快递控件 -->
+<div class="express-section">
+  <div class="express-title">
+    <span>快递计费</span>
+    <span class="express-total" id="expTotal">¥0.00</span>
+  </div>
+  <div class="express-grid" id="expGrid"></div>
+  <button class="express-reset" onclick="resetExpress()">快递数量清零</button>
+</div>
+
+<!-- 账目列表 -->
+<div class="list-title" id="listTitle" style="display:none">账目明细</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty">
+  <div class="emoji">📒</div>
+  <p>还没有账目，点击右下角添加</p>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="addBtn">+</button>
+
+<!-- 弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h2 id="modalTitle">添加账目</h2>
+    <div class="field">
+      <label>账目来源</label>
+      <input type="text" id="inputSource" placeholder="如：午餐、打车、超市..." maxlength="30">
+    </div>
+    <div class="field">
+      <label>金额（元）</label>
+      <input type="number" id="inputAmount" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="btnCancel">取消</button>
+      <button class="btn-save" id="btnSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== 快递控件 ========== */
+const EXP_KEY = 'express_items';
+const EXP_DEFAULTS = [
+  { name: '正常快递', price: 5, qty: 0 },
+  { name: '稍偏远快递', price: 10, qty: 0 },
+  { name: '较偏远快递', price: 15, qty: 0 },
+  { name: '很偏远快递', price: 20, qty: 0 },
+];
+let expItems = [];
+
+function expLoad() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(EXP_KEY));
+    if (saved && saved.length === EXP_DEFAULTS.length) { expItems = saved; return; }
+  } catch {}
+  expItems = EXP_DEFAULTS.map(d => ({ ...d }));
+}
+function expSave() { localStorage.setItem(EXP_KEY, JSON.stringify(expItems)); }
+
+function expRender() {
+  const grid = $('expGrid');
+  grid.innerHTML = expItems.map((item, i) => `
+    <div class="exp-card">
+      <div class="exp-head">
+        <span class="exp-name" id="expName${i}" onclick="expEditName(${i})">${escHtml(item.name)}</span>
+        <span class="exp-sub" id="expSub${i}">${fmtMoney(item.price * item.qty)}</span>
+      </div>
+      <div class="exp-row">
+        <span class="exp-label">单价</span>
+        <input class="exp-price" type="number" inputmode="decimal" step="0.5" min="0"
+          value="${item.price}" oninput="expSetPrice(${i},this.value)">
+      </div>
+      <div class="exp-row" style="margin-top:4px">
+        <span class="exp-label">数量</span>
+        <div class="exp-qty-wrap">
+          <button class="exp-qty-btn exp-qty-minus" onclick="expChgQty(${i},-1)">−</button>
+          <input class="exp-qty-val" type="number" inputmode="numeric" min="0"
+            id="expQty${i}" value="${item.qty}" oninput="expSetQty(${i},this.value)">
+          <button class="exp-qty-btn exp-qty-plus" onclick="expChgQty(${i},1)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  expUpdateTotal();
+}
+
+function expEditName(i) {
+  const el = $('expName' + i);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'exp-name-input';
+  input.value = expItems[i].name;
+  input.maxLength = 15;
+  const done = () => { const v = input.value.trim(); if (v) expItems[i].name = v; expSave(); expRender(); };
+  input.onblur = done;
+  input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+}
+
+function expSetPrice(i, v) {
+  const n = parseFloat(v);
+  expItems[i].price = isNaN(n) || n < 0 ? 0 : n;
+  expSave();
+  $('expSub' + i).textContent = fmtMoney(expItems[i].price * expItems[i].qty);
+  expUpdateTotal();
+}
+
+function expSetQty(i, v) {
+  const n = parseInt(v, 10);
+  expItems[i].qty = isNaN(n) || n < 0 ? 0 : n;
+  $('expQty' + i).value = expItems[i].qty;
+  expSave();
+  $('expSub' + i).textContent = fmtMoney(expItems[i].price * expItems[i].qty);
+  expUpdateTotal();
+}
+
+function expChgQty(i, d) {
+  const next = expItems[i].qty + d;
+  if (next < 0) return;
+  expItems[i].qty = next;
+  $('expQty' + i).value = next;
+  expSave();
+  $('expSub' + i).textContent = fmtMoney(expItems[i].price * expItems[i].qty);
+  expUpdateTotal();
+}
+
+function expUpdateTotal() {
+  const total = expItems.reduce((s, i) => s + i.price * i.qty, 0);
+  $('expTotal').textContent = fmtMoney(total);
+  updateGrandTotal();
+}
+
+function resetExpress() {
+  if (!confirm('确定清零所有快递数量吗？')) return;
+  expItems.forEach(i => i.qty = 0);
+  expSave();
+  expRender();
+}
+
+/* ========== 账目列表 ========== */
+const LEDGER_KEY = 'ledger_items';
+let ledgerItems = [];
+let editId = null;
+
+function ledgerLoad() {
+  try { ledgerItems = JSON.parse(localStorage.getItem(LEDGER_KEY)) || []; } catch { ledgerItems = []; }
+}
+function ledgerSave() { localStorage.setItem(LEDGER_KEY, JSON.stringify(ledgerItems)); }
+
+const ICONS = ['💰','🍔','🚗','🛒','🏠','📱','💊','🎮','✈️','👔','📖','🎁','🎵','☕','🏋️','🐶'];
+function pickIcon(source) {
+  let h = 0;
+  for (let i = 0; i < source.length; i++) h = (h * 31 + source.charCodeAt(i)) | 0;
+  return ICONS[Math.abs(h) % ICONS.length];
+}
+
+function ledgerRender() {
+  const list = $('list');
+  const empty = $('empty');
+  const title = $('listTitle');
+
+  if (ledgerItems.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    title.style.display = 'none';
+  } else {
+    empty.style.display = 'none';
+    title.style.display = '';
+    list.innerHTML = ledgerItems.map(item => `
+      <div class="item">
+        <div class="icon">${pickIcon(item.source)}</div>
+        <div class="info">
+          <div class="source">${escHtml(item.source)}</div>
+          <div class="time">${fmtTime(item.createdAt)}</div>
+        </div>
+        <div class="money">${fmtMoney(item.amount)}</div>
+        <div class="actions">
+          <button class="btn-edit" onclick="editItem('${item.id}')">✎</button>
+          <button class="btn-del" onclick="delItem('${item.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const total = ledgerItems.reduce((s, i) => s + Number(i.amount), 0);
+  $('totalAmount').textContent = fmtMoney(total);
+  $('countText').textContent = `快递 ${expItems.reduce((s, i) => s + i.qty, 0)} 件 · 其他 ${ledgerItems.length} 笔`;
+  updateGrandTotal();
+}
+
+/* 弹窗 */
+function openModal(t) { $('modalTitle').textContent = t; $('modalMask').classList.add('show'); setTimeout(() => $('inputSource').focus(), 100); }
+function closeModal() { $('modalMask').classList.remove('show'); $('inputSource').value = ''; $('inputAmount').value = ''; editId = null; }
+
+$('addBtn').onclick = () => openModal('添加账目');
+$('btnCancel').onclick = closeModal;
+$('modalMask').onclick = e => { if (e.target === $('modalMask')) closeModal(); };
+
+$('btnSave').onclick = () => {
+  const source = $('inputSource').value.trim();
+  const amount = parseFloat($('inputAmount').value);
+  if (!source) { $('inputSource').focus(); return; }
+  if (isNaN(amount) || amount <= 0) { $('inputAmount').focus(); return; }
+  if (editId) {
+    const item = ledgerItems.find(i => i.id === editId);
+    if (item) { item.source = source; item.amount = amount; }
+  } else {
+    ledgerItems.unshift({ id: genId(), source, amount, createdAt: Date.now() });
+  }
+  ledgerSave();
+  ledgerRender();
+  closeModal();
+};
+
+function editItem(id) {
+  const item = ledgerItems.find(i => i.id === id);
+  if (!item) return;
+  editId = id;
+  $('inputSource').value = item.source;
+  $('inputAmount').value = item.amount;
+  openModal('编辑账目');
+}
+
+function delItem(id) {
+  if (!confirm('确定删除这条账目吗？')) return;
+  ledgerItems = ledgerItems.filter(i => i.id !== id);
+  ledgerSave();
+  ledgerRender();
+}
+
+/* ========== 全局合计 ========== */
+function updateGrandTotal() {
+  const expTotal = expItems.reduce((s, i) => s + i.price * i.qty, 0);
+  const ledgerTotal = ledgerItems.reduce((s, i) => s + Number(i.amount), 0);
+  $('totalAmount').textContent = fmtMoney(expTotal + ledgerTotal);
+  $('countText').textContent = `快递 ${expItems.reduce((s, i) => s + i.qty, 0)} 件 · 其他 ${ledgerItems.length} 笔`;
+}
+
+/* ========== 工具函数 ========== */
+function $(id) { return document.getElementById(id); }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function fmtMoney(v) { return '¥' + Number(v).toFixed(2); }
+function fmtTime(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+$('inputAmount').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSave').click(); });
+$('inputSource').addEventListener('keydown', e => { if (e.key === 'Enter') $('inputAmount').focus(); });
+
+/* ========== 初始化 ========== */
+expLoad();
+expRender();
+ledgerLoad();
+ledgerRender();
+</script>
+</body>
+</html>
